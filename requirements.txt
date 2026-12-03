@@ -1,0 +1,4 @@
+faster-whisper
+numpy
+requests
+yt-dlp[default]>=2025.11.12

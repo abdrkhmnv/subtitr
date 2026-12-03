@@ -1,0 +1,94 @@
+# Botdan kelgan topshiriq: preview (nutq + 8 dizayn namunasi) yoki render (tanlangan dizayn).
+# Ishga tushiruvchi: telegram/tgcloud (repository_dispatch: subtitr)
+#
+# Secrets: TG_BOT_TOKEN (majburiy), YT_COOKIES (ixtiyoriy — YouTube havolalari uchun)
+
+name: Subtitr topshirig'i
+
+on:
+  repository_dispatch:
+    types: [subtitr]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: subtitr-${{ github.event.client_payload.chat_id }}
+  cancel-in-progress: false
+
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    env:
+      # client_payload faqat env orqali uzatiladi (skriptga to'g'ridan-to'g'ri qo'yilmaydi)
+      TG_BOT_TOKEN: ${{ secrets.TG_BOT_TOKEN }}
+      JOB_PHASE: ${{ github.event.client_payload.phase }}
+      JOB_KEY: ${{ github.event.client_payload.key }}
+      JOB_SRC_KIND: ${{ github.event.client_payload.src_kind }}
+      JOB_SRC: ${{ github.event.client_payload.src }}
+      JOB_LANG: ${{ github.event.client_payload.lang }}
+      JOB_STYLE: ${{ github.event.client_payload.style }}
+      JOB_CHAT: ${{ github.event.client_payload.chat_id }}
+      JOB_STATUS_ID: ${{ github.event.client_payload.status_id }}
+      JOB_REPLY_TO: ${{ github.event.client_payload.reply_to }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Holat — server ishga tushdi
+        run: |
+          [ -n "$TG_BOT_TOKEN" ] || { echo "::error::TG_BOT_TOKEN secret qo'shilmagan"; exit 1; }
+          curl -s -o /dev/null "https://api.telegram.org/bot${TG_BOT_TOKEN}/editMessageText" \
+            --data-urlencode "chat_id=${JOB_CHAT}" --data-urlencode "message_id=${JOB_STATUS_ID}" \
+            --data-urlencode "text=⚙️ Server ishga tushdi, tayyorlanmoqda…" || true
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      # yt-dlp YouTube havolalari uchun Deno'ni talab qiladi
+      - uses: denoland/setup-deno@v2
+        if: env.JOB_SRC_KIND == 'url'
+        with:
+          deno-version: v2.x
+
+      - name: ffmpeg
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg
+
+      - name: Kutubxonalar
+        run: pip install -q -U -r requirements.txt
+
+      - name: Whisper modeli (kesh)
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/huggingface
+          key: whisper-${{ github.event.client_payload.lang == 'uz' && 'medium' || 'small' }}
+
+      # preview bosqichida tanilgan nutq saqlanadi, render bosqichida qayta ishlatiladi
+      - name: Transkript (kesh)
+        uses: actions/cache@v4
+        with:
+          path: cache
+          key: tr-${{ github.event.client_payload.key }}
+
+      - name: Cookies (ixtiyoriy)
+        if: env.JOB_SRC_KIND == 'url'
+        env:
+          YT_COOKIES: ${{ secrets.YT_COOKIES }}
+        run: |
+          if [ -n "$YT_COOKIES" ]; then printf '%s' "$YT_COOKIES" > cookies.txt; fi
+
+      - name: Bajarish
+        run: python -m subtitr.job
+
+      - name: Kutilmagan xato haqida xabar
+        if: failure()
+        run: |
+          curl -s -o /dev/null "https://api.telegram.org/bot${TG_BOT_TOKEN}/sendMessage" \
+            --data-urlencode "chat_id=${JOB_CHAT}" \
+            --data-urlencode "text=❌ Server xatosi. Batafsil: ${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID}" || true
+
+      - name: Tozalash
+        if: always()
+        run: rm -f cookies.txt

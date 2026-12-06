@@ -16,6 +16,16 @@ export async function setSetting(key, value) {
     .onConflictDoUpdate({ target: settings.key, set: { value, updatedAt: now() } }).run();
 }
 
+// Foydalanuvchi tanlagan joylashuv — keyingi videolar uchun ham eslab qolinadi.
+export async function getPos(userId) {
+  const v = await getSetting(`pos:${Number(userId)}`);
+  return ['auto', 'top', 'bottom'].includes(v) ? v : 'auto';
+}
+
+export async function setPos(userId, pos) {
+  await setSetting(`pos:${Number(userId)}`, pos);
+}
+
 export const isAdmin = (id) => ADMIN_IDS.includes(Number(id));
 
 export async function isAllowed(id) {

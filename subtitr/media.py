@@ -76,7 +76,23 @@ def fit_telegram(path: str) -> str | None:
 
 
 # ---------- manbani yuklash ----------
-def download_telegram(token: str, file_id: str, out_dir: str) -> str:
+def download_telegram(token: str, file_id: str, out_dir: str, tries: int = 3) -> str:
+    """Tarmoq uzilsa (Connection reset va h.k.) bir necha marta qayta urinadi."""
+    import time
+
+    import requests
+
+    for attempt in range(1, tries + 1):
+        try:
+            return _download_telegram(token, file_id, out_dir)
+        except (requests.ConnectionError, requests.Timeout) as e:
+            if attempt == tries:
+                raise
+            log.warning("Telegram'dan yuklash uzildi (%s), %d-urinish…", type(e).__name__, attempt + 1)
+            time.sleep(3 * attempt)
+
+
+def _download_telegram(token: str, file_id: str, out_dir: str) -> str:
     import requests
 
     r = requests.get(f"https://api.telegram.org/bot{token}/getFile", params={"file_id": file_id}, timeout=60).json()

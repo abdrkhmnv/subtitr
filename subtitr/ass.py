@@ -88,15 +88,15 @@ def header(style: Style, width: int, height: int) -> str:
         # yumshoq soya — alohida qatlam: matnning o'zi xiralashib chiqishi uchun kontur ishlatilmaydi
         extra += (f"\nStyle: Shade,{style.font},{fs},&H00000000,&H00000000,&HFF000000,&HFF000000,"
                   f"{bold},0,0,0,100,100,0,0,1,0,0,{align},"
-                  f"{margin_lr},{margin_lr},{margin_v + max(1, round(u * 0.04))},1")
+                  f"{margin_lr},{margin_lr},{margin_v + (1 if style.top else -1) * max(1, round(u * 0.04))},1")
     if style.mode == "popbox":
         pad = round(u * 0.14, 1)
         extra += (f"\nStyle: Box,{style.font},{fs},&HFF000000,&HFF000000,"
-                  f"{_ass_color(style.active_color)},&HFF000000,0,0,0,0,100,100,0,0,3,{pad},0,2,"
+                  f"{_ass_color(style.active_color)},&HFF000000,0,0,0,0,100,100,0,0,3,{pad},0,{align},"
                   f"{margin_lr},{margin_lr},{margin_v},1")
     if style.glow:
         extra += (f"\nStyle: Glow,{style.font},{fs},&HFF000000,&HFF000000,"
-                  f"{_ass_color(style.glow, 0x30)},&HFF000000,0,0,0,0,100,100,0,0,1,{round(u * 0.22, 1)},0,2,"
+                  f"{_ass_color(style.glow, 0x30)},&HFF000000,0,0,0,0,100,100,0,0,1,{round(u * 0.22, 1)},0,{align},"
                   f"{margin_lr},{margin_lr},{margin_v},1")
     return f"""[Script Info]
 ScriptType: v4.00+

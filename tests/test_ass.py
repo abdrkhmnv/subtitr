@@ -86,6 +86,38 @@ def test_lyric_words_fade_in_and_out():
     assert "\\N" in main[0]
 
 
+def _align(txt, name):
+    line = next(ln for ln in txt.splitlines() if ln.startswith(f"Style: {name},"))
+    f = line.split(",")
+    return int(f[18]), int(f[21])                # Alignment, MarginV
+
+
+def test_positions_top_and_bottom():
+    for st in styles.STYLES:
+        top = ass.build(WORDS, styles.placed(st, "top"), 1080, 1920)
+        bottom = ass.build(WORDS, styles.placed(st, "bottom"), 1080, 1920)
+        for name in ("Main", "Box", "Glow", "Shade"):
+            if f"Style: {name}," in top:
+                assert _align(top, name)[0] == 8, (st.key, name)
+                assert _align(bottom, name)[0] == 2, (st.key, name)
+        assert ass.build(WORDS, styles.placed(st, "auto"), 1080, 1920) == ass.build(WORDS, st, 1080, 1920)
+    # soya har doim matndan pastda: tepada — MarginV kattaroq, pastda — kichikroq
+    lir = styles.get("lirik")
+    t = ass.build(LYRIC, lir, 1080, 1920)
+    b = ass.build(LYRIC, styles.placed(lir, "bottom"), 1080, 1920)
+    assert _align(t, "Shade")[1] > _align(t, "Main")[1]
+    assert _align(b, "Shade")[1] < _align(b, "Main")[1]
+
+
+def test_keyboard_has_position_row():
+    from subtitr.job import design_keyboard
+    rows = design_keyboard(42, "bottom")
+    assert sum(len(r) for r in rows[:-1]) == len(styles.STYLES)
+    assert [b["callback_data"] for b in rows[-1]] == ["p:auto:42", "p:top:42", "p:bottom:42"]
+    assert rows[-1][2]["text"].startswith("✅")
+    assert all(len(b["callback_data"].encode()) <= 64 for r in rows for b in r)
+
+
 if __name__ == "__main__":
     for name, fn in list(globals().items()):
         if name.startswith("test_"):

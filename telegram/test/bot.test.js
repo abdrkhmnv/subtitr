@@ -89,6 +89,40 @@ test('to‘liq oqim: video → til → namunalar → 2 ta dizayn', async () => {
   assert.equal(payload().style, '6');
 });
 
+test('joylashuv: tepada/pastda tanlanadi, eslab qolinadi, limitga tushmaydi', async () => {
+  await onMessage(text(ADMIN, `/settoken ${TOKEN}`));
+  await onMessage(vid(ADMIN));
+  await press(ADMIN, btn('l:uz:'), 500);
+  assert.equal(payload().pos, 'auto');
+  const vidId = payload().key.split('-')[0];
+
+  await press(ADMIN, `p:top:${vidId}`, 900);      // cooldown paytida ham ishlaydi
+  assert.equal(fetchCalls.length, 1);
+  const edit = sdk.apiCalls.filter((c) => c.method === 'editMessageReplyMarkup').at(-1);
+  assert.equal(edit.params.message_id, 900);
+  const rows = edit.params.reply_markup.inline_keyboard;
+  assert.equal(rows.flat().filter((b) => b.callback_data.startsWith('d:')).length, 9);
+  assert.deepEqual(rows.at(-1).map((b) => b.text), ['Avto', '✅ ⬆️ Tepada', '⬇️ Pastda']);
+
+  tick(15);
+  await press(ADMIN, `d:9:${vidId}`);
+  assert.equal(payload().pos, 'top');
+  assert.equal(payload().style, '9');
+  assert.ok(Object.keys(payload()).length <= 10);
+  assert.match(sdk.apiCalls.filter((c) => c.method === 'sendMessage').at(-1).params.text, /tepada/);
+
+  await press(ADMIN, `p:bottom:${vidId}`);
+  await onMessage(vid(ADMIN));                    // keyingi video ham shu joylashuvda
+  tick(15);
+  await press(ADMIN, btn('l:ru:'));
+  assert.equal(payload().pos, 'bottom');
+
+  await press(ADMIN, `p:middle:${vidId}`);       // noma'lum qiymat saqlanmaydi
+  tick(15);
+  await press(ADMIN, `d:1:${payload().key.split('-')[0]}`);
+  assert.equal(payload().pos, 'bottom');
+});
+
 test('katta va uzun videolar rad etiladi', async () => {
   await onMessage(vid(ADMIN, 30 * 1048576));
   assert.match(lastText(), /20 MB/);

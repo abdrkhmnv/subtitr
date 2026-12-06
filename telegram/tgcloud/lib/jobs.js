@@ -1,7 +1,7 @@
 // GitHub Actions'ga topshiriq yuborish + limitlar.
 import { api } from 'sdk';
 import { dispatchJob } from './github.js';
-import { getSetting, recordJob, jobsSince, lastJob, isAdmin, now } from './store.js';
+import { getSetting, getPos, recordJob, jobsSince, lastJob, isAdmin, now } from './store.js';
 import { JOBS_PER_DAY_ADMIN, JOBS_PER_DAY_MEMBER, COOLDOWN_SECONDS } from './config.js';
 
 export const TOKEN_KEY = 'github_token';
@@ -62,6 +62,7 @@ export async function startJob(video, phase, style, statusId) {
       src: video.src,
       lang: video.lang || 'auto',
       style: String(style || 1),
+      pos: await getPos(video.userId),    // client_payload'da ko'pi bilan 10 ta maydon bo'lishi mumkin — bu 10-chisi
       chat_id: video.chatId,
       status_id: statusId,
       reply_to: video.replyTo,

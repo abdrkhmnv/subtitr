@@ -7,7 +7,7 @@ Bosqichlar:
 
 Muhit o'zgaruvchilari (workflow beradi):
   TG_BOT_TOKEN, JOB_PHASE, JOB_KEY ("<pending_id>-<tasodifiy>"), JOB_SRC_KIND (tg|url),
-  JOB_SRC, JOB_LANG (auto|uz|ru|en), JOB_STYLE (1..9), JOB_CHAT, JOB_STATUS_ID, JOB_REPLY_TO
+  JOB_SRC, JOB_LANG (auto|uz|ru|en), JOB_STYLE (1..9), JOB_POS (auto|top|bottom), JOB_CHAT, JOB_STATUS_ID, JOB_REPLY_TO
 """
 from __future__ import annotations
 
@@ -29,6 +29,7 @@ log = logging.getLogger("subtitr")
 
 MAX_DURATION = 10 * 60
 CACHE_DIR = "cache"
+POS_LABELS = {"auto": "Avto", "top": "⬆️ Tepada", "bottom": "⬇️ Pastda"}   # bot tugmalari bilan bir xil
 LANG_NAMES = {"uz": "o‘zbek", "ru": "rus", "en": "ingliz", "tr": "turk", "kk": "qozoq", "ky": "qirg‘iz",
               "tg": "tojik", "ar": "arab"}
 
@@ -36,6 +37,20 @@ LANG_NAMES = {"uz": "o‘zbek", "ru": "rus", "en": "ingliz", "tr": "turk", "kk":
 def fmt(sec: float) -> str:
     sec = int(sec)
     return f"{sec // 60}:{sec % 60:02d}"
+
+
+def design_keyboard(pid: int, pos: str) -> list[list[dict]]:
+    """telegram/tgcloud/lib/keyboard.js dagi designKeyboard() bilan bir xil."""
+    rows = []
+    for i, st in enumerate(styles.STYLES, 1):
+        b = {"text": f"{i} · {st.name}", "callback_data": f"d:{i}:{pid}"}
+        if i % 2:
+            rows.append([b])
+        else:
+            rows[-1].append(b)
+    rows.append([{"text": ("✅ " if k == pos else "") + label, "callback_data": f"p:{k}:{pid}"}
+                 for k, label in POS_LABELS.items()])
+    return rows
 
 
 def friendly(err: Exception) -> str:
@@ -61,7 +76,8 @@ class Job:
         self.src = env.get("JOB_SRC", "")
         lang = env.get("JOB_LANG", "auto")
         self.lang = None if lang in ("", "auto") else lang
-        self.style = styles.get(env.get("JOB_STYLE") or 1)
+        self.pos = env.get("JOB_POS") if env.get("JOB_POS") in styles.POSITIONS else "auto"
+        self.style = styles.placed(styles.get(env.get("JOB_STYLE") or 1), self.pos)
         self.tg = Telegram(self.token, int(env["JOB_CHAT"]), int(env.get("JOB_STATUS_ID") or 0),
                            int(env.get("JOB_REPLY_TO") or 0))
         self.work = tempfile.mkdtemp(prefix="subtitr_")
@@ -115,6 +131,7 @@ class Job:
         self.tg.status("🎨 Dizayn namunalari tayyorlanmoqda…")
         photos = []
         for i, st in enumerate(styles.STYLES, 1):
+            st = styles.placed(st, self.pos)
             chunks = ass.chunk_words(words, st)
             chunk, active = chunks[0], 0
             for c in chunks:
@@ -131,16 +148,10 @@ class Job:
         if not self.tg.send_album(photos):
             raise RuntimeError("Namunalarni yuborib bo‘lmadi")
 
-        buttons, row = [], []
-        for i, st in enumerate(styles.STYLES, 1):
-            row.append({"text": f"{i} · {st.name}", "callback_data": f"d:{i}:{self.pid}"})
-            if len(row) == 2:
-                buttons.append(row)
-                row = []
-        if row:
-            buttons.append(row)
         self.tg.send_text("👆 <b>Dizaynni tanlang.</b>\nBir nechtasini ketma-ket sinab ko‘rishingiz mumkin — "
-                          "nutq qayta tanilmaydi.", buttons)
+                          "nutq qayta tanilmaydi.\n📍 Pastdagi qatorda subtitrni <b>tepaga</b> yoki <b>pastga</b> "
+                          "qo‘yishni tanlaysiz (<i>Avto</i> — dizaynning o‘zi qayerda bo‘lsa).",
+                          design_keyboard(self.pid, self.pos))
         lang_txt = LANG_NAMES.get(lang, lang or "?")
         self.tg.status(f"✅ Nutq tanildi: {len(words)} ta so‘z, til — {lang_txt}. Dizaynni tanlang 👇")
 
@@ -165,7 +176,8 @@ class Job:
             return
         fi = media.probe(final)
         self.tg.status("📤 Yuborilmoqda…")
-        ok = self.tg.send_video(final, f"🎨 <b>{self.style.name}</b> · {len(words)} so‘z", fi["width"], fi["height"],
+        where = "" if self.pos == "auto" else " · " + POS_LABELS[self.pos]
+        ok = self.tg.send_video(final, f"🎨 <b>{self.style.name}</b>{where} · {len(words)} so‘z", fi["width"], fi["height"],
                                 int(round(fi["duration"])))
         self.tg.status("✅ Tayyor! Boshqa dizaynni ham tanlab ko‘rishingiz mumkin 👆" if ok
                        else "❌ Videoni yuborib bo‘lmadi.")

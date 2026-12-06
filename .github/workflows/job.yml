@@ -29,6 +29,7 @@ jobs:
       JOB_SRC: ${{ github.event.client_payload.src }}
       JOB_LANG: ${{ github.event.client_payload.lang }}
       JOB_STYLE: ${{ github.event.client_payload.style }}
+      JOB_POS: ${{ github.event.client_payload.pos }}
       JOB_CHAT: ${{ github.event.client_payload.chat_id }}
       JOB_STATUS_ID: ${{ github.event.client_payload.status_id }}
       JOB_REPLY_TO: ${{ github.event.client_payload.reply_to }}

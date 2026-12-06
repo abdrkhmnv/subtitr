@@ -4,7 +4,7 @@
 
 **Videongizga bir necha bosishda chiroyli, animatsiyali subtitr qo‘yadigan Telegram bot**
 
-Video yuborasiz → nutq avtomatik taniladi → 8 ta dizaynni **o‘z videongiz ustida** ko‘rasiz → tanlaganingiz bilan tayyor video qaytadi.
+Video yuborasiz → nutq avtomatik taniladi → 9 ta dizaynni **o‘z videongiz ustida** ko‘rasiz → tanlaganingiz bilan tayyor video qaytadi.
 
 ![Telegram Bot](https://img.shields.io/badge/Telegram-Bot-26A5E4?logo=telegram&logoColor=white)
 ![Python](https://img.shields.io/badge/Python-3.12-3776AB?logo=python&logoColor=white)
@@ -19,7 +19,7 @@ Video yuborasiz → nutq avtomatik taniladi → 8 ta dizaynni **o‘z videongiz 
 ## ✨ Imkoniyatlar
 
 - 🗣 **Nutqni tanish** — o‘zbek, rus, ingliz tillari yoki tilni avtomatik aniqlash (faster-whisper)
-- 🎨 **8 ta dizayn** — Shorts/Reels uchun mo‘ljallangan, so‘zma-so‘z animatsiya bilan
+- 🎨 **9 ta dizayn** — Shorts/Reels uchun mo‘ljallangan, so‘zma-so‘z animatsiya bilan
 - 👀 **Oldindan ko‘rish** — har bir dizayn namunasi sizning videongiz kadri ustida chiziladi
 - 🔗 **Fayl yoki havola** — Telegram orqali video yoki YouTube / Instagram / TikTok havolasi
 - 📐 **Avtomatik joylashuv** — vertikal va gorizontal video uchun o‘lcham va joy o‘zi tanlanadi
@@ -33,7 +33,7 @@ Siz ──video/havola──► Telegram bot (Telegram Serverless, telegram/)
                          │  til tugmalari
                          ▼
                  GitHub Actions — preview
-                   yuklash → Whisper (nutq) → 8 ta namuna rasm + tugmalar
+                   yuklash → Whisper (nutq) → 9 ta namuna rasm + tugmalar
                    transkript keshga saqlanadi
                          │  dizayn tugmasi
                          ▼
@@ -64,13 +64,14 @@ Bot qismi yengil — u faqat xabarlarni qabul qiladi va topshiriqni `repository_
 | 6 | Pop | Aytilayotgan so'z binafsha fon ustida kattalashadi |
 | 7 | Neon | Pushti nur sochuvchi kontur |
 | 8 | Minimal | Kichik, nozik, pastroqda — podkast va intervyu uchun |
+| 9 | Lirik | Qo'shiq matni uslubi: tepada, so'zlar xiralikdan birma-bir chiqadi, kalit so'zlar pastel rangda, qavsdagi qo'shimchalar kichik va xira, ibora xiralashib yo'qoladi |
 
 O'lcham va joylashuv tavsiyalar bo'yicha avtomatik: harf ~7% (kalta tomondan; 1080×1920 da ~76 px),
-vertikal videoda pastki-o'rta qism (pastki UI tugmalaridan yuqorida), gorizontalda pastda.
+vertikal videoda pastki-o'rta qism (pastki UI tugmalaridan yuqorida), gorizontalda pastda; «Lirik» — tepada.
 Iboralar 1–9 so'zdan (dizaynga qarab), gap oxiri va pauzalarda bo'linadi.
 
 Dizaynlar `subtitr/styles.py` da — rang, shrift, o'lcham, so'zlar soni bitta joyda.
-Shriftlar `fonts/` papkasida (Montserrat, Anton — SIL Open Font License, `fonts/OFL-*.txt`).
+Shriftlar `fonts/` papkasida (Montserrat, Anton, Inter Display — SIL Open Font License, `fonts/OFL-*.txt`).
 
 ## 📏 Cheklovlar
 
@@ -97,7 +98,7 @@ Kunlik limit: a'zo uchun 20 ta, admin uchun 100 ta video.
 ## 🧪 Testlar
 
 ```bash
-python tests/test_ass.py          # 8 dizayn ffmpeg/libass bilan chiziladi
+python tests/test_ass.py          # 9 dizayn ffmpeg/libass bilan chiziladi
 cd telegram && npm test           # bot oqimi (SDK taqlidi bilan)
 ```
 

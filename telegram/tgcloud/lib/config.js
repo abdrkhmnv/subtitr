@@ -25,4 +25,4 @@ export const LANGS = {
 };
 
 // subtitr/styles.py bilan bir xil tartibda
-export const DESIGNS = ['Qalin oq', 'Quti', 'Biznes', 'Ko‘ngilochar', 'Karaoke', 'Pop', 'Neon', 'Minimal'];
+export const DESIGNS = ['Qalin oq', 'Quti', 'Biznes', 'Ko‘ngilochar', 'Karaoke', 'Pop', 'Neon', 'Minimal', 'Lirik'];

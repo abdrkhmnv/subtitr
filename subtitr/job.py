@@ -1,13 +1,13 @@
 """GitHub Actions ichida ishlaydi: botdan kelgan topshiriqni bajaradi.
 
 Bosqichlar:
-  preview — videoni yuklaydi, nutqni taniydi (keshga saqlaydi), 8 ta dizayn
+  preview — videoni yuklaydi, nutqni taniydi (keshga saqlaydi), 9 ta dizayn
             namunasini rasm qilib yuboradi va tanlash tugmalarini chiqaradi;
   render  — tanlangan dizayn bilan butun videoga subtitr yozib, qaytaradi.
 
 Muhit o'zgaruvchilari (workflow beradi):
   TG_BOT_TOKEN, JOB_PHASE, JOB_KEY ("<pending_id>-<tasodifiy>"), JOB_SRC_KIND (tg|url),
-  JOB_SRC, JOB_LANG (auto|uz|ru|en), JOB_STYLE (1..8), JOB_CHAT, JOB_STATUS_ID, JOB_REPLY_TO
+  JOB_SRC, JOB_LANG (auto|uz|ru|en), JOB_STYLE (1..9), JOB_CHAT, JOB_STATUS_ID, JOB_REPLY_TO
 """
 from __future__ import annotations
 

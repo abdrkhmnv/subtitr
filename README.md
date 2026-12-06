@@ -68,6 +68,10 @@ Bot qismi yengil — u faqat xabarlarni qabul qiladi va topshiriqni `repository_
 
 O'lcham va joylashuv tavsiyalar bo'yicha avtomatik: harf ~7% (kalta tomondan; 1080×1920 da ~76 px),
 vertikal videoda pastki-o'rta qism (pastki UI tugmalaridan yuqorida), gorizontalda pastda; «Lirik» — tepada.
+
+**📍 Joylashuv.** Dizayn tugmalari ostida `Avto · ⬆️ Tepada · ⬇️ Pastda` qatori bor. *Avto* — dizaynning o'zi
+qayerda bo'lsa (Lirik tepada, qolganlari pastda); *Tepada*/*Pastda* — barcha dizaynlarni majburan o'sha joyga qo'yadi.
+Tanlov har bir foydalanuvchi uchun eslab qolinadi (keyingi videolarda ham amal qiladi) va limitga hisoblanmaydi.
 Iboralar 1–9 so'zdan (dizaynga qarab), gap oxiri va pauzalarda bo'linadi.
 
 Dizaynlar `subtitr/styles.py` da — rang, shrift, o'lcham, so'zlar soni bitta joyda.

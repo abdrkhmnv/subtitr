@@ -15,7 +15,8 @@ const HELP =
   '1️⃣ Video yuborasiz (yoki YouTube / Instagram / TikTok havolasi)\n' +
   '2️⃣ Tilni tanlaysiz\n' +
   `3️⃣ ${DESIGNS.length} ta dizayn namunasini <b>o‘z videongiz ustida</b> ko‘rasiz\n` +
-  '4️⃣ Yoqqanini bosasiz — tayyor video keladi. Boshqasini ham sinash mumkin.\n\n' +
+  '4️⃣ Yoqqanini bosasiz — tayyor video keladi. Boshqasini ham sinash mumkin.\n' +
+  '📍 Subtitrni tepaga yoki pastga qo‘yish — dizayn tugmalari ostida.\n\n' +
   `📏 Fayl ${MAX_FILE_MB} MB gacha, video ${MAX_DURATION_SEC / 60} daqiqagacha. ` +
   'Kattaroq bo‘lsa — havola yuboring.\n\n' +
   'Buyruqlar: /status /id /help';

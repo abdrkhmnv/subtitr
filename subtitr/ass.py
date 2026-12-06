@@ -88,15 +88,15 @@ def header(style: Style, width: int, height: int) -> str:
         # yumshoq soya — alohida qatlam: matnning o'zi xiralashib chiqishi uchun kontur ishlatilmaydi
         extra += (f"\nStyle: Shade,{style.font},{fs},&H00000000,&H00000000,&HFF000000,&HFF000000,"
                   f"{bold},0,0,0,100,100,0,0,1,0,0,{align},"
-                  f"{margin_lr},{margin_lr},{margin_v + max(1, round(u * 0.04))},1")
+                  f"{margin_lr},{margin_lr},{margin_v + (1 if style.top else -1) * max(1, round(u * 0.04))},1")
     if style.mode == "popbox":
         pad = round(u * 0.14, 1)
         extra += (f"\nStyle: Box,{style.font},{fs},&HFF000000,&HFF000000,"
-                  f"{_ass_color(style.active_color)},&HFF000000,0,0,0,0,100,100,0,0,3,{pad},0,2,"
+                  f"{_ass_color(style.active_color)},&HFF000000,0,0,0,0,100,100,0,0,3,{pad},0,{align},"
                   f"{margin_lr},{margin_lr},{margin_v},1")
     if style.glow:
         extra += (f"\nStyle: Glow,{style.font},{fs},&HFF000000,&HFF000000,"
-                  f"{_ass_color(style.glow, 0x30)},&HFF000000,0,0,0,0,100,100,0,0,1,{round(u * 0.22, 1)},0,2,"
+                  f"{_ass_color(style.glow, 0x30)},&HFF000000,0,0,0,0,100,100,0,0,1,{round(u * 0.22, 1)},0,{align},"
                   f"{margin_lr},{margin_lr},{margin_v},1")
     return f"""[Script Info]
 ScriptType: v4.00+
@@ -184,24 +184,77 @@ def lyric_accents(chunk: list[dict]) -> set[int]:
     return picked
 
 
+# Inter Display Bold harf kengliklari (em ulushida, shriftdan o'lchangan o'rtacha qiymatlar)
+_NARROW = set("iljtfrI.,:;!'‘’ʻʼ()-|")
+_WIDE = set("mwшщжмюыфMWШЩЖМЮЫФ")
+_LIBASS_K = 0.83                   # libass'da Fontsize → em nisbati
+
+
+def _em(text: str) -> float:
+    w = 0.0
+    for ch in text:
+        if ch == " ":
+            w += 0.214
+        elif ch in _NARROW:
+            w += 0.29
+        elif ch in _WIDE:
+            w += 0.88
+        elif ch.isdigit():
+            w += 0.59
+        elif "a" <= ch.lower() <= "z":
+            w += 0.68 if ch.isupper() else 0.53
+        else:                          # kirill va boshqalar
+            w += 0.73 if ch.isupper() else 0.61
+    return w
+
+
+def _lyric_widths(chunk: list[dict], style: Style, short: int) -> tuple[list[float], float]:
+    fs = 0.07 * short * style.size * _LIBASS_K
+    adl = _adlibs(chunk)
+    return [_em(w["text"]) * fs * (0.7 if i in adl else 1) for i, w in enumerate(chunk)], 0.214 * fs
+
+
+def lyric_scale(chunk: list[dict], style: Style, width: int, short: int) -> int:
+    """Bitta so'z ham qatorga sig'masa — butun iborani kichraytirish foizi (100 = o'zgarmaydi)."""
+    ws, _ = _lyric_widths(chunk, style, short)
+    avail = width * 0.86
+    longest = max(ws, default=0)
+    return 100 if longest <= avail else max(40, int(100 * avail / longest))
+
+
 def lyric_breaks(chunk: list[dict], style: Style, width: int, short: int) -> set[int]:
     """Qaysi so'zlardan keyin yangi qator: yuqori qator kengroq (videodagi kabi).
     libass o'zi pastki qatorni kengroq qiladi, shuning uchun qatorlar qo'lda bo'linadi."""
-    fs = 0.07 * short * style.size
-    per_line = max(8, int((width * 0.88) / (fs * 0.45)))
-    lens = [len(w["text"]) * (0.7 if "(" in w["text"] or ")" in w["text"] else 1) for w in chunk]
-    total = sum(lens) + len(lens) - 1
-    n = -(-int(total) // per_line)
-    if n <= 1 or len(chunk) < 2:
+    if len(chunk) < 2:
         return set()
-    breaks, cur, target, line = set(), 0.0, total / n, 1
-    for i, ln in enumerate(lens[:-1]):
-        cur += ln + (1 if cur else 0)
-        # qator maqsadga yetgach bo'linadi — shu bilan yuqori qator pastkisidan kengroq chiqadi
-        if line < n and (cur >= target or cur + 1 + lens[i + 1] > per_line):
+    k = lyric_scale(chunk, style, width, short) / 100
+    ws, sp = _lyric_widths(chunk, style, short)
+    ws, sp = [x * k for x in ws], sp * k
+    avail = width * 0.86
+    total = sum(ws) + sp * (len(ws) - 1)
+    if total <= avail:
+        return set()
+
+    def span(i, j):                    # i..j-1 so'zlar kengligi
+        return sum(ws[i:j]) + sp * (j - i - 1)
+
+    n = int(-(-total // avail))
+    if n == 2:
+        best = None
+        for j in range(1, len(ws)):
+            top, bot = span(0, j), span(j, len(ws))
+            fits = top <= avail and bot <= avail
+            # birinchi navbatda sig'adigan, keyin yuqorisi kengroq, keyin eng teng bo'lingan variant
+            key = (not fits, top < bot, abs(top - bot))
+            if best is None or key < best[0]:
+                best = (key, j - 1)
+        return {best[1]}
+    breaks, start, target = set(), 0, total / n
+    for i in range(len(ws) - 1):
+        cur = span(start, i + 1)
+        if len(breaks) < n - 1 and (cur >= target or span(start, i + 2) > avail):
             breaks.add(i)
-            line += 1
-            cur = 0.0
+            start = i + 1
     return breaks
 
 
@@ -220,7 +273,7 @@ def _adlibs(chunk: list[dict]) -> set[int]:
 
 def _lyric_line(chunk: list[dict], style: Style, color: str, short: int, shade: bool,
                 appear: list[tuple[int, int] | None], exit_ms: tuple[int, int] | None,
-                breaks: set[int] = frozenset()) -> str:
+                breaks: set[int] = frozenset(), scale: int = 100) -> str:
     """appear[i] — (boshi, oxiri) ms: so'z shu oraliqda xiralikdan chiqadi;
     None — so'z kadrda allaqachon ko'rinib turibdi (namuna uchun); 'hidden' uchun (-1, -1)."""
     u = 0.07 * short
@@ -228,11 +281,14 @@ def _lyric_line(chunk: list[dict], style: Style, color: str, short: int, shade: 
     shade_blur = round(u * 0.16, 1)
     acc, adl = lyric_accents(chunk), _adlibs(chunk)
     parts = []
+    sc_adl = max(1, round(scale * 0.7))
     for i, w in enumerate(chunk):
         t = _word_text(w, style)
         tags = ""
         if i in adl:
-            tags += "\\fscx70\\fscy70"
+            tags += f"\\fscx{sc_adl}\\fscy{sc_adl}"
+        elif i == 0 and scale != 100:
+            tags += f"\\fscx{scale}\\fscy{scale}"
         if shade:
             on = f"\\1a&H{LYRIC_SHADE_ALPHA if i not in adl else 0xC0:02X}&"
             off = "\\1a&HFF&"
@@ -261,7 +317,7 @@ def _lyric_line(chunk: list[dict], style: Style, color: str, short: int, shade: 
                 tags += f"\\alpha&HFF&\\blur{blur}\\t({a[0]},{a[1]},{vis}\\blur0)"
             if exit_ms:
                 tags += f"\\t({exit_ms[0]},{exit_ms[1]},\\alpha&HFF&\\blur{blur})"
-        parts.append(f"{{{tags}}}{t}" + ("{\\fscx100\\fscy100}" if i in adl else ""))
+        parts.append(f"{{{tags}}}{t}" + (f"{{\\fscx{scale}\\fscy{scale}}}" if i in adl else ""))
         if i < len(chunk) - 1:
             parts.append("\\N" if i in breaks else " ")
     return "".join(parts)
@@ -282,17 +338,17 @@ def _lyric_events(chunks: list[list[dict]], times: list[tuple[float, float]], st
             appear.append((a0, a0 + LYRIC_IN))
         last_in = appear[-1][1] if appear else 0
         exit_ms = (max(last_in, dur - LYRIC_OUT), dur) if dur - LYRIC_OUT > 0 else None
-        brk = lyric_breaks(chunk, style, width, short)
+        brk, sc = lyric_breaks(chunk, style, width, short), lyric_scale(chunk, style, width, short)
         for layer, shade in ((0, True), (1, False)):
             name = "Shade" if shade else "Main"
-            text = _lyric_line(chunk, style, color, short, shade, appear, exit_ms, brk)
+            text = _lyric_line(chunk, style, color, short, shade, appear, exit_ms, brk, sc)
             lines.append(f"Dialogue: {layer},{_ts(c_start)},{_ts(c_end)},{name},,0,0,0,,{text}")
     return lines
 
 
 def _lyric_preview(chunk: list[dict], style: Style, width: int, height: int, active: int) -> list[str]:
     short = min(width, height)
-    brk = lyric_breaks(chunk, style, width, short)
+    brk, sc = lyric_breaks(chunk, style, width, short), lyric_scale(chunk, style, width, short)
     # kadrda: ibora qariyb tugagan, navbatdagi so'z endi xiralikdan chiqyapti
     shown = max(active, (len(chunk) * 2) // 3 - 1)
     appear = []
@@ -309,7 +365,7 @@ def _lyric_preview(chunk: list[dict], style: Style, width: int, height: int, act
         name = "Shade" if shade else "Main"
         sh_appear = [(-1, -1) if a == (0, 0) else a for a in appear] if shade else appear
         out.append(f"Dialogue: {layer},{_ts(0)},{_ts(10)},{name},,0,0,0,,"
-                   f"{_lyric_line(chunk, style, color, short, shade, sh_appear, None, brk)}")
+                   f"{_lyric_line(chunk, style, color, short, shade, sh_appear, None, brk, sc)}")
     return out
 
 

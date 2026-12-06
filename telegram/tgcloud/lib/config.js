@@ -24,5 +24,13 @@ export const LANGS = {
   en: '🇬🇧 Inglizcha',
 };
 
+// Subtitr joylashuvi. 'auto' — dizaynning o'zi qayerda bo'lsa (Lirik tepada, qolganlari pastda).
+// subtitr/job.py dagi POSITIONS bilan bir xil bo'lishi kerak.
+export const POSITIONS = {
+  auto: 'Avto',
+  top: '⬆️ Tepada',
+  bottom: '⬇️ Pastda',
+};
+
 // subtitr/styles.py bilan bir xil tartibda
 export const DESIGNS = ['Qalin oq', 'Quti', 'Biznes', 'Ko‘ngilochar', 'Karaoke', 'Pop', 'Neon', 'Minimal', 'Lirik'];

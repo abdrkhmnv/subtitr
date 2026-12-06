@@ -4,7 +4,7 @@ O'lchamlar videoning kalta tomoniga nisbatan (u = 7% · min(W, H)) — 1080×192
 videoda ~76 px, ya'ni Shorts/Reels/TikTok uchun tavsiya qilingan 60–75 px oralig'i.
 Ranglar RGB hex ("#RRGGBB"); ASS formatiga ass.py o'giradi.
 """
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 
 
 @dataclass(frozen=True)
@@ -69,6 +69,18 @@ STYLES: list[Style] = [
 ]
 
 BY_KEY = {s.key: s for s in STYLES}
+
+
+POSITIONS = ("auto", "top", "bottom")       # telegram/tgcloud/lib/config.js dagi POSITIONS bilan bir xil
+
+
+def placed(style: Style, pos: str | None) -> Style:
+    """Foydalanuvchi tanlagan joylashuv: auto — dizaynning o'zi, top — tepada, bottom — pastda."""
+    if pos == "top":
+        return replace(style, top=True)
+    if pos == "bottom":
+        return replace(style, top=False)
+    return style
 
 
 def get(key_or_index) -> Style:

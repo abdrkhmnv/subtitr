@@ -47,7 +47,43 @@ def test_get_by_index_and_key():
     assert styles.get(5).key == "karaoke"
     assert styles.get("8").key == "minimal"
     assert styles.get("neon").name == "Neon"
-    assert len(styles.STYLES) == 8
+    assert styles.get(9).key == "lirik"
+    assert len(styles.STYLES) == 9
+
+
+LYRIC = []
+t = 0.4
+for w in "Хочу постоянно слышать твой голос утром. Не хочу отпускать тебя ни на минуту (Е-е-е)".split():
+    LYRIC.append({"start": t, "end": t + 0.3, "text": w, "seg_end": w.endswith(".")})
+    t += 0.4
+
+
+def test_lyric_accents_skip_function_words():
+    st = styles.get("lirik")
+    for c in ass.chunk_words(LYRIC, st):
+        for i in ass.lyric_accents(c):
+            assert i > 0 and c[i]["text"].lower().strip(".,") not in ("тебя", "если", "просто")
+            assert "(" not in c[i]["text"]
+
+
+def test_lyric_top_line_is_wider():
+    st = styles.get("lirik")
+    chunk = ass.chunk_words(LYRIC, st)[0]
+    brk = ass.lyric_breaks(chunk, st, 1080, 1080)
+    assert len(brk) == 1
+    k = next(iter(brk))
+    top = " ".join(w["text"] for w in chunk[:k + 1])
+    bottom = " ".join(w["text"] for w in chunk[k + 1:])
+    assert len(top) >= len(bottom)
+
+
+def test_lyric_words_fade_in_and_out():
+    st = styles.get("lirik")
+    txt = ass.build(LYRIC, st, 1080, 1920)
+    main = [ln for ln in txt.splitlines() if ln.startswith("Dialogue: 1,")]
+    assert main and all("\\blur" in ln and "\\t(" in ln for ln in main)
+    assert ",8," in txt.split("Style: Main", 1)[1].splitlines()[0]   # tepada
+    assert "\\N" in main[0]
 
 
 if __name__ == "__main__":

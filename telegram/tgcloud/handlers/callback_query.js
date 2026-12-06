@@ -1,6 +1,6 @@
 // Tugmalar:
 //   "l:<auto|uz|ru|en>:<video_id>" — til → namunalar tayyorlanadi
-//   "d:<1..8>:<video_id>"         — dizayn → tayyor video
+//   "d:<1..9>:<video_id>"         — dizayn → tayyor video
 import { api } from 'sdk';
 import { isAllowed, getVideo, updateVideo } from '../lib/store.js';
 import { startJob, editText, send, limitReason } from '../lib/jobs.js';

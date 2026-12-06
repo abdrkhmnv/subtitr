@@ -1,4 +1,4 @@
-"""8 ta subtitr dizayni.
+"""9 ta subtitr dizayni.
 
 O'lchamlar videoning kalta tomoniga nisbatan (u = 7% · min(W, H)) — 1080×1920
 videoda ~76 px, ya'ni Shorts/Reels/TikTok uchun tavsiya qilingan 60–75 px oralig'i.
@@ -13,6 +13,7 @@ class Style:
     name: str
     hint: str
     font: str
+    bold: bool = False                # shrift oilasining Bold varianti (masalan, "Inter Display")
     size: float = 1.0                 # u ga ko'paytiriladi
     color: str = "#FFFFFF"
     outline_color: str = "#000000"
@@ -23,7 +24,8 @@ class Style:
     upper: bool = False
     max_words: int = 3
     max_chars: int = 22
-    # aytilayotgan so'zni ajratish: none | color | dim | popbox
+    # aytilayotgan so'zni ajratish: none | color | dim | popbox | lyric
+    # lyric — so'zlar xiralikdan birma-bir chiqadi, kalit so'zlar pastel rangda, ibora xiralashib ketadi
     mode: str = "none"
     active_color: str = "#FFD400"
     active_scale: int = 100           # foiz
@@ -35,6 +37,9 @@ class Style:
     pop_in: bool = False              # ibora paydo bo'lganda kattalashib chiqadi
     glow: str | None = None           # neon nur rangi
     low: bool = False                 # pastroqda (minimal)
+    top: bool = False                 # tepada (lirik)
+    hold: float = 0.4                 # ibora oxirgi so'zdan keyin shuncha soniya turadi
+    accents: tuple = ()               # lyric: kalit so'z ranglari (iboralar bo'yicha almashadi)
     extra: dict = field(default_factory=dict)
 
 
@@ -58,6 +63,9 @@ STYLES: list[Style] = [
           size=1.15, outline=0.05, outline_color="#FF3FD5", glow="#FF3FD5", max_words=3),
     Style("minimal", "Minimal", "Podkast va intervyu", "Montserrat Medium",
           size=0.72, outline=0.0, shadow=0.04, shadow_alpha=0x60, max_words=9, max_chars=44, low=True),
+    Style("lirik", "Lirik", "Qo‘shiq matni: so‘zlar xiralikdan chiqadi", "Inter Display", bold=True,
+          size=1.2, outline=0.0, max_words=9, max_chars=44, mode="lyric", top=True, hold=0.9,
+          accents=("#F9B8A0", "#C9B5F5", "#B5CCF3")),
 ]
 
 BY_KEY = {s.key: s for s in STYLES}

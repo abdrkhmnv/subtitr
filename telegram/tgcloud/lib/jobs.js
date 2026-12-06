@@ -44,7 +44,7 @@ export async function limitReason(userId) {
 /**
  * @param video videos qatori
  * @param phase 'preview' | 'render'
- * @param style 1..8 (render uchun)
+ * @param style 1..9 (render uchun)
  * @param statusId tahrirlanadigan holat xabari
  */
 export async function startJob(video, phase, style, statusId) {
